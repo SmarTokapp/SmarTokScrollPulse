@@ -16,6 +16,7 @@ const UI_DICT = {
     hero_sub: 'Four micro-tests measure impulse control, retention and task-switching — the exact skills short-form video drains.',
     hero_cta: 'Start 60s Audit',
     hero_note: 'No sign-up · runs entirely in your browser · share your archetype',
+    pill_1: '1 · Impulse Control', pill_2: '2 · Context Recall', pill_3: '3 · Focus Switch',
     step_of: 'Step {n} of 4',
     time_left: '{s}s',
     s1_title: 'Thumb Autopilot',
@@ -32,6 +33,8 @@ const UI_DICT = {
     s3_target: 'TARGET',
     s3_shape: 'SHAPE',
     s3_color: 'COLOR',
+    s3_instr_shape: 'Tap the card with the SAME SHAPE',
+    s3_instr_color: 'Tap the card with the SAME COLOR',
     s3_switch: 'RULE SWITCH!',
     s4_title: 'Scroll Habits',
     s4_q1: 'How many hours of short videos do you watch per day?',
@@ -83,6 +86,7 @@ const UI_DICT = {
     hero_sub: 'Cuatro micropruebas miden el control de impulsos, la retención y el cambio de tarea: justo lo que el video corto desgasta.',
     hero_cta: 'Iniciar auditoría de 60 s',
     hero_note: 'Sin registro · funciona en tu navegador · comparte tu arquetipo',
+    pill_1: '1 · Control de impulsos', pill_2: '2 · Memoria de contexto', pill_3: '3 · Cambio de enfoque',
     step_of: 'Paso {n} de 4',
     time_left: '{s} s',
     s1_title: 'Piloto automático del pulgar',
@@ -99,6 +103,8 @@ const UI_DICT = {
     s3_target: 'OBJETIVO',
     s3_shape: 'FORMA',
     s3_color: 'COLOR',
+    s3_instr_shape: 'Toca la carta con la MISMA FORMA',
+    s3_instr_color: 'Toca la carta con el MISMO COLOR',
     s3_switch: '¡CAMBIO DE REGLA!',
     s4_title: 'Hábitos de scroll',
     s4_q1: '¿Cuántas horas de videos cortos ves al día?',
@@ -147,6 +153,7 @@ const UI_DICT = {
     hero_sub: '四项微测试衡量冲动控制、短时记忆与任务切换——正是短视频正在消耗的能力。',
     hero_cta: '开始 60 秒审计',
     hero_note: '无需注册 · 完全在浏览器中运行 · 分享你的类型',
+    pill_1: '1 · 冲动控制', pill_2: '2 · 上下文记忆', pill_3: '3 · 专注切换',
     step_of: '第 {n} 步，共 4 步',
     time_left: '{s} 秒',
     s1_title: '拇指自动驾驶',
@@ -163,6 +170,8 @@ const UI_DICT = {
     s3_target: '目标',
     s3_shape: '形状',
     s3_color: '颜色',
+    s3_instr_shape: '点击形状相同的卡片',
+    s3_instr_color: '点击颜色相同的卡片',
     s3_switch: '规则切换！',
     s4_title: '刷屏习惯',
     s4_q1: '你每天看多少小时的短视频？',
@@ -211,6 +220,7 @@ const UI_DICT = {
     hero_sub: 'Quatre micro-tests mesurent le contrôle des impulsions, la rétention et le changement de tâche — les compétences exactes que la vidéo courte érode.',
     hero_cta: 'Lancer l\'audit 60 s',
     hero_note: 'Sans inscription · 100 % dans votre navigateur · partagez votre archétype',
+    pill_1: '1 · Impulsions', pill_2: '2 · Mémoire contexte', pill_3: '3 · Bascule focus',
     step_of: 'Étape {n} sur 4',
     time_left: '{s} s',
     s1_title: 'Pilote automatique du pouce',
@@ -227,6 +237,8 @@ const UI_DICT = {
     s3_target: 'CIBLE',
     s3_shape: 'FORME',
     s3_color: 'COULEUR',
+    s3_instr_shape: 'Touchez la carte avec la MÊME FORME',
+    s3_instr_color: 'Touchez la carte avec la MÊME COULEUR',
     s3_switch: 'CHANGEMENT DE RÈGLE !',
     s4_title: 'Habitudes de scroll',
     s4_q1: 'Combien d\'heures de vidéos courtes regardez-vous par jour ?',
@@ -275,6 +287,7 @@ const UI_DICT = {
     hero_sub: 'Vier Mikrotests messen Impulskontrolle, Merkfähigkeit und Aufgabenwechsel — genau die Fähigkeiten, die Kurzvideo ausbremst.',
     hero_cta: '60-Sekunden-Audit starten',
     hero_note: 'Keine Anmeldung · läuft komplett im Browser · teile deinen Archetyp',
+    pill_1: '1 · Impulskontrolle', pill_2: '2 · Kontextgedächtnis', pill_3: '3 · Fokuswechsel',
     step_of: 'Schritt {n} von 4',
     time_left: '{s} s',
     s1_title: 'Daumen-Autopilot',
@@ -291,6 +304,8 @@ const UI_DICT = {
     s3_target: 'ZIEL',
     s3_shape: 'FORM',
     s3_color: 'FARBE',
+    s3_instr_shape: 'Tippe die Karte mit der GLEICHEN FORM',
+    s3_instr_color: 'Tippe die Karte mit der GLEICHEN FARBE',
     s3_switch: 'REGELWECHSEL!',
     s4_title: 'Scroll-Gewohnheiten',
     s4_q1: 'Wie viele Stunden Kurzvideos schaust du pro Tag?',
@@ -339,6 +354,7 @@ const UI_DICT = {
     hero_sub: 'Quatro microtestes medem controle de impulso, retenção e troca de tarefa — exatamente o que o vídeo curto desgasta.',
     hero_cta: 'Iniciar auditoria de 60 s',
     hero_note: 'Sem cadastro · roda no seu navegador · compartilhe seu arquétipo',
+    pill_1: '1 · Controle de impulso', pill_2: '2 · Memória de contexto', pill_3: '3 · Troca de foco',
     step_of: 'Etapa {n} de 4',
     time_left: '{s}s',
     s1_title: 'Piloto automático do polegar',
@@ -355,6 +371,8 @@ const UI_DICT = {
     s3_target: 'ALVO',
     s3_shape: 'FORMA',
     s3_color: 'COR',
+    s3_instr_shape: 'Toque no card com a MESMA FORMA',
+    s3_instr_color: 'Toque no card com a MESMA COR',
     s3_switch: 'TROCA DE REGRA!',
     s4_title: 'Hábitos de scroll',
     s4_q1: 'Quantas horas de vídeos curtos você assiste por dia?',
@@ -403,6 +421,7 @@ const UI_DICT = {
     hero_sub: 'Quattro micro-test misurano autocontrollo, ritenzione e cambio di compito — le abilità esatte che il video breve consuma.',
     hero_cta: 'Avvia audit 60 s',
     hero_note: 'Nessuna registrazione · tutto nel browser · condividi il tuo archetipo',
+    pill_1: '1 · Controllo impulsi', pill_2: '2 · Memoria contesto', pill_3: '3 · Cambio focus',
     step_of: 'Passo {n} di 4',
     time_left: '{s} s',
     s1_title: 'Pilota automatico del pollice',
@@ -419,6 +438,8 @@ const UI_DICT = {
     s3_target: 'BERSAGLIO',
     s3_shape: 'FORMA',
     s3_color: 'COLORE',
+    s3_instr_shape: 'Tocca la carta con la STESSA FORMA',
+    s3_instr_color: 'Tocca la carta con lo STESSO COLORE',
     s3_switch: 'CAMBIO DI REGOLA!',
     s4_title: 'Abitudini di scroll',
     s4_q1: 'Quante ore di video brevi guardi al giorno?',
@@ -467,6 +488,7 @@ const UI_DICT = {
     hero_sub: '4つのミニテストが衝動制御・記憶・タスク切替を測定——ショート動画が奪うスキルそのものです。',
     hero_cta: '60秒監査を開始',
     hero_note: '登録不要 · ブラウザだけで動作 · アーキタイプをシェア',
+    pill_1: '1 · 衝動制御', pill_2: '2 · 文脈記憶', pill_3: '3 · 集中スイッチ',
     step_of: 'ステップ {n}/4',
     time_left: '残り{s}秒',
     s1_title: '親指オートパイロット',
@@ -483,6 +505,8 @@ const UI_DICT = {
     s3_target: 'ターゲット',
     s3_shape: '形',
     s3_color: '色',
+    s3_instr_shape: '同じ「形」のカードをタップ',
+    s3_instr_color: '同じ「色」のカードをタップ',
     s3_switch: 'ルール切替！',
     s4_title: 'スクロール習慣',
     s4_q1: '1日に何時間ショート動画を見ますか？',
@@ -531,6 +555,7 @@ const UI_DICT = {
     hero_sub: 'أربع اختبارات مصغرة تقيس ضبط الاندفاع والاحتفاظ والتبديل بين المهام — المهارات نفسها التي تستنزفها الفيديوهات القصيرة.',
     hero_cta: 'ابدأ تدقيق 60 ثانية',
     hero_note: 'بدون تسجيل · يعمل في متصفحك · شارك نمطك',
+    pill_1: '1 · ضبط الاندفاع', pill_2: '2 · الذاكرة السياقية', pill_3: '3 · تبديل التركيز',
     step_of: 'الخطوة {n} من 4',
     time_left: '{s} ث',
     s1_title: 'طيار الإبهام الآلي',
@@ -547,6 +572,8 @@ const UI_DICT = {
     s3_target: 'الهدف',
     s3_shape: 'الشكل',
     s3_color: 'اللون',
+    s3_instr_shape: 'اضغط البطاقة ذات الشكل نفسه',
+    s3_instr_color: 'اضغط البطاقة ذات اللون نفسه',
     s3_switch: 'تبديل القاعدة!',
     s4_title: 'عادات التمرير',
     s4_q1: 'كم ساعة من الفيديوهات القصيرة تشاهد يوميًا؟',
@@ -595,6 +622,7 @@ const UI_DICT = {
     hero_sub: 'चार माइक्रो-टेस्ट आवेग नियंत्रण, रिटेंशन और टास्क-स्विचिंग मापते हैं — ठीक वही कौशल जो शॉर्ट वीडियो खत्म कर देते हैं।',
     hero_cta: '60 सेकंड ऑडिट शुरू करें',
     hero_note: 'कोई साइन-अप नहीं · पूरी तरह आपके ब्राउज़र में · अपना आर्किटाइप साझा करें',
+    pill_1: '1 · आवेग नियंत्रण', pill_2: '2 · कॉन्टेक्स्ट स्मृति', pill_3: '3 · फ़ोकस स्विच',
     step_of: 'चरण {n} / 4',
     time_left: '{s} से',
     s1_title: 'अंगूठा ऑटोपायलट',
@@ -611,6 +639,8 @@ const UI_DICT = {
     s3_target: 'लक्ष्य',
     s3_shape: 'आकार',
     s3_color: 'रंग',
+    s3_instr_shape: 'समान आकार वाले कार्ड पर टैप करें',
+    s3_instr_color: 'समान रंग वाले कार्ड पर टैप करें',
     s3_switch: 'नियम बदला!',
     s4_title: 'स्क्रॉल आदतें',
     s4_q1: 'आप प्रतिदिन कितने घंटे शॉर्ट वीडियो देखते हैं?',
@@ -684,8 +714,15 @@ function detectLang() {
   const stored = readStoredLang();
   if (stored) return stored;
   try {
-    const n = normalizeLang(navigator.language || navigator.userLanguage || 'en');
-    if (UI_DICT[n]) return n;
+    // Check the full navigator.languages preference list first, then the
+    // single navigator.language fallback.
+    const list = [];
+    try { if (navigator.languages) list.push(...navigator.languages); } catch (e) {}
+    list.push(navigator.language || navigator.userLanguage || 'en');
+    for (const raw of list) {
+      const n = normalizeLang(raw);
+      if (UI_DICT[n]) return n;
+    }
   } catch (e) {}
   return 'en';
 }

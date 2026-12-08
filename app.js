@@ -73,7 +73,8 @@ function startStep1() {
   function trapLabel() { return t('s1_trp' + Math.floor(Math.random() * 6)); }
 
   function spawnCard() {
-    if (feed.children.length >= 7) feed.removeChild(feed.firstChild);
+    // Flow list: cards stack vertically with CSS gap — never overlap.
+    if (feed.children.length >= 6) feed.removeChild(feed.firstChild);
     const isSignal = Math.random() < 0.55;
     const card = document.createElement('div');
     card.className = 'feed-card ' + (isSignal ? 'signal' : 'trap');
@@ -82,10 +83,6 @@ function startStep1() {
     const emoji = isSignal ? S1_EMOJIS[Math.floor(Math.random() * S1_EMOJIS.length)] : S1_TRAP_EMOJI;
     const label = isSignal ? signalLabel() : trapLabel();
     card.innerHTML = '<span class="fc-emoji">' + emoji + '</span><span>' + escapeHtml(label) + '</span>';
-    // slight horizontal jitter for organic feel
-    const jitter = (Math.random() * 24 - 12).toFixed(0);
-    card.style.left = 'calc(10px + ' + jitter + 'px)';
-    card.style.right = 'calc(10px - ' + jitter + 'px)';
     card.addEventListener('pointerdown', onCardTap);
     card.addEventListener('animationend', () => {
       if (card.dataset.done === '1') return;
@@ -93,8 +90,8 @@ function startStep1() {
       card.remove();
     });
     feed.appendChild(card);
-    // safety cleanup if animationend doesn't fire
-    setTimeout(() => { if (card.parentNode) card.remove(); }, 2100);
+    // safety cleanup if animationend doesn't fire (2.4s lifetime + margin)
+    setTimeout(() => { if (card.parentNode) card.remove(); }, 2600);
   }
 
   function onCardTap(e) {
@@ -114,8 +111,8 @@ function startStep1() {
     setTimeout(() => card.remove(), 260);
   }
 
-  spawnTimer = setInterval(spawnCard, 780);
-  spawnCard(); spawnCard(); // seed the feed
+  spawnTimer = setInterval(spawnCard, 1000);
+  spawnCard(); spawnCard(); spawnCard(); // seed the feed
 
   runTimer(STEP_DURATIONS.s1, (frac) => paintTimer(frac, STEP_DURATIONS.s1), () => {
     clearInterval(spawnTimer);
@@ -233,7 +230,7 @@ function startStep2() {
 }
 
 // ═══ STEP 3 — Rapid Focus Switch ═════════════════════════════════════
-const S3_SHAPES = ['▲', '●', '■'];
+const S3_SHAPES = ['▲', '●', '■', '◆'];
 const S3_COLORS = [
   { name: 'cyan', hex: '#00f0ff' },
   { name: 'coral', hex: '#ff2e63' },
@@ -261,7 +258,9 @@ function startStep3() {
       shape: S3_SHAPES[Math.floor(Math.random() * S3_SHAPES.length)],
       color: S3_COLORS[Math.floor(Math.random() * S3_COLORS.length)],
     };
-    targetEl.innerHTML = '<span>' + target.shape + '</span><span class="swatch" style="background:' + target.color.hex + '"></span>';
+    // Single clear Target Card: one shape glyph + one colored dot.
+    targetEl.innerHTML = '<span class="tc-shape">' + target.shape + '</span>' +
+      '<span class="tc-dot" style="background:' + target.color.hex + ';color:' + target.color.hex + '"></span>';
   }
 
   function renderOptions() {
@@ -299,11 +298,13 @@ function startStep3() {
 
   function setRule(r, announce) {
     rule = r;
-    ruleEl.textContent = r === 'shape' ? t('s3_shape') : t('s3_color');
-    ruleEl.className = 's3-rule ' + r;
+    // Large unmistakable instruction banner, localized per rule.
+    ruleEl.textContent = r === 'shape' ? t('s3_instr_shape') : t('s3_instr_color');
+    ruleEl.className = 's3-rule-banner ' + r;
+    optsEl.dataset.rule = r; // dims the non-rule attribute on each card
     if (announce) {
-      ruleEl.style.transform = 'scale(1.15)';
-      setTimeout(() => { ruleEl.style.transform = ''; }, 180);
+      ruleEl.style.transform = 'scale(1.04)';
+      setTimeout(() => { ruleEl.style.transform = ''; }, 200);
     }
     newRound();
   }
@@ -343,8 +344,12 @@ function startStep4() {
   ];
   let qi = 0;
   const answers = [null, null];
-  let qTimeout = null;
   const runId = stepRunId;
+
+  // No auto-advance: the user answers at their own pace. The calm progress
+  // dots are the only indicator; the step ends when Q2 is answered.
+  $('#timer-num').textContent = '—';
+  $('#timer-bar').style.width = '100%';
 
   function renderQ() {
     if (runId !== stepRunId) return;
@@ -367,15 +372,15 @@ function startStep4() {
       d.className = i < qi ? 'done' : (i === qi ? 'cur' : '');
       prog.appendChild(d);
     }
-    qTimeout = setTimeout(() => pick(null), 5000); // 10s budget: 5s per question
   }
 
   function pick(idx) {
     if (runId !== stepRunId) return;
-    if (qTimeout) { clearTimeout(qTimeout); qTimeout = null; }
+    if (answers[qi] !== null) return; // question already answered — ignore double-taps
     if (idx !== null) {
       answers[qi] = idx;
       const btns = $('#s4-opts').querySelectorAll('.s4-opt');
+      btns.forEach((b) => { b.disabled = true; });
       if (btns[idx]) btns[idx].classList.add('sel');
     }
     qi++;
@@ -395,16 +400,7 @@ function startStep4() {
   }
 
   renderQ();
-
-  runTimer(STEP_DURATIONS.s4, (frac) => paintTimer(frac, STEP_DURATIONS.s4), () => {
-    if (qTimeout) clearTimeout(qTimeout);
-    // auto-fill unanswered questions neutrally
-    if (answers[0] === null) answers[0] = 1;
-    if (answers[1] === null) answers[1] = 1;
-    finish();
-  });
-
-  stepCleanup = () => { if (qTimeout) clearTimeout(qTimeout); };
+  stepCleanup = () => {};
 }
 
 // ═══ STEP ORCHESTRATION ══════════════════════════════════════════════
@@ -473,6 +469,13 @@ function showResults() {
   // Strict isolation: hide every step panel before showing the dashboard.
   ['area-s1', 'area-s2', 'area-s3', 'area-s4'].forEach((id) => { $('#' + id).hidden = true; });
   showScreen('screen-result');
+  // Ghost-click guard: the tap that answered the last step must never
+  // fall through onto a result button (e.g. Retake Audit).
+  ['btn-share', 'btn-card', 'btn-again'].forEach((id) => {
+    const b = $('#' + id);
+    b.style.pointerEvents = 'none';
+    setTimeout(() => { b.style.pointerEvents = ''; }, 450);
+  });
   const { autopilot, focusSpan, arch } = computeScores();
 
   // Ring

@@ -25,33 +25,49 @@
       <span class="brand-dot" aria-hidden="true"></span>
       <span class="brand-name" data-i18n="brand">ScrollPulse</span>
     </div>
-    <select id="lang-select" class="lang-pill" data-i18n-aria="step_of" aria-label="Language">
-      <option value="en">English</option><option value="es">Español</option>
-      <option value="zh">中文</option><option value="fr">Français</option>
-      <option value="de">Deutsch</option><option value="pt">Português</option>
-      <option value="it">Italiano</option><option value="ja">日本語</option>
-      <option value="ar">العربية</option><option value="hi">हिन्दी</option>
-    </select>
+    <span class="lang-pill">
+      <span class="lang-globe" aria-hidden="true">🌐</span>
+      <select id="lang-select" data-i18n-aria="step_of" aria-label="Language">
+        <option value="en">English</option><option value="es">Español</option>
+        <option value="zh">中文</option><option value="fr">Français</option>
+        <option value="de">Deutsch</option><option value="pt">Português</option>
+        <option value="it">Italiano</option><option value="ja">日本語</option>
+        <option value="ar">العربية</option><option value="hi">हिन्दी</option>
+      </select>
+    </span>
   </header>
 
   <main id="app-main">
 
     <!-- ═══ HERO ═══ -->
     <section id="screen-hero" class="screen active">
-      <div class="hero-kicker" data-i18n="hero_kicker">IS YOUR THUMB ON AUTOPILOT?</div>
-      <h1 class="hero-title" data-i18n="hero_title">Audit your focus in 60 seconds</h1>
-      <p class="hero-sub" data-i18n="hero_sub"></p>
+      <div class="hero-shell">
+        <div class="hero-top">
+          <div class="hero-kicker" data-i18n="hero_kicker">IS YOUR THUMB ON AUTOPILOT?</div>
+          <h1 class="hero-title" data-i18n="hero_title">Audit your focus in 60 seconds</h1>
+          <p class="hero-sub" data-i18n="hero_sub"></p>
+        </div>
 
-      <!-- Animated focus-pulse preview -->
-      <div class="pulse-preview" aria-hidden="true">
-        <div class="pulse-ring r1"></div>
-        <div class="pulse-ring r2"></div>
-        <div class="pulse-ring r3"></div>
-        <div class="pulse-core"></div>
+        <div class="hero-mid">
+          <!-- Animated focus-pulse preview -->
+          <div class="pulse-preview" aria-hidden="true">
+            <div class="pulse-ring r1"></div>
+            <div class="pulse-ring r2"></div>
+            <div class="pulse-ring r3"></div>
+            <div class="pulse-core"></div>
+          </div>
+          <div class="pill-strip">
+            <span class="pill" data-i18n="pill_1">1 · Impulse Control</span>
+            <span class="pill" data-i18n="pill_2">2 · Context Recall</span>
+            <span class="pill" data-i18n="pill_3">3 · Focus Switch</span>
+          </div>
+        </div>
+
+        <div class="hero-bottom">
+          <button id="btn-start" class="cta-btn" data-i18n="hero_cta">Start 60s Audit</button>
+          <div class="hero-note" data-i18n="hero_note"></div>
+        </div>
       </div>
-
-      <button id="btn-start" class="cta-btn" data-i18n="hero_cta">Start 60s Audit</button>
-      <div class="hero-note" data-i18n="hero_note"></div>
     </section>
 
     <!-- ═══ STEP SCREEN (shared chrome for all 4 tests) ═══ -->
@@ -85,11 +101,8 @@
 
       <!-- Step 3: task switching -->
       <div id="area-s3" class="game-area" hidden>
-        <div class="s3-target-row">
-          <span class="s3-target-label" data-i18n="s3_target">TARGET</span>
-          <span class="s3-target" id="s3-target"></span>
-          <span class="s3-rule" id="s3-rule"></span>
-        </div>
+        <div class="s3-target-card" id="s3-target"></div>
+        <div class="s3-rule-banner" id="s3-rule"></div>
         <div id="s3-opts" class="s3-opts"></div>
         <div class="s3-score" id="s3-score"></div>
       </div>
