@@ -644,6 +644,9 @@ function animateCount(el, target, suffix, dur) {
   var idleT = Math.random() * Math.PI * 2;
   var particles = [];
   var rafId = null;
+  // Cursor dynamics: smoothed speed drives glow intensity, spark trails,
+  // repulsion strength and spawn bursts.
+  var ptrSpeed = 0, lastPX = -1, lastPY = -1, lastPT = 0, moveBoost = 0;
 
   var SPARK_COLORS = [
     '0, 240, 255',   // electric cyan (dominant)
@@ -703,8 +706,21 @@ function animateCount(el, target, suffix, dur) {
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
 
-    var repelR = 150, repelR2 = repelR * repelR;
-    var glintR = 170, glintR2 = glintR * glintR;
+    var repelR = 120, repelR2 = repelR * repelR;
+    var glintR = 140, glintR2 = glintR * glintR;
+
+    // Interactive cursor glow: cyan→coral radial gradient that flares while
+    // the pointer moves (moveBoost) and relaxes when idle.
+    moveBoost *= 0.93;
+    if (ptrSpeed > 0.05) ptrSpeed *= 0.92;
+    var glowA = 0.10 + moveBoost * 0.45;
+    var gr = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 220);
+    gr.addColorStop(0, 'rgba(0,240,255,' + (glowA * 0.9).toFixed(3) + ')');
+    gr.addColorStop(0.45, 'rgba(0,240,255,' + (glowA * 0.35).toFixed(3) + ')');
+    gr.addColorStop(0.78, 'rgba(255,46,99,' + (glowA * 0.20).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(255,46,99,0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(pointer.x - 220, pointer.y - 220, 440, 440);
 
     for (var i = 0; i < particles.length; i++) {
       var p = particles[i];
@@ -712,7 +728,7 @@ function animateCount(el, target, suffix, dur) {
       var d2 = dx * dx + dy * dy;
       if (d2 < repelR2 && d2 > 0.01) {
         var d = Math.sqrt(d2);
-        var f = ((repelR - d) / repelR) * 0.55;
+        var f = ((repelR - d) / repelR) * 0.95;
         p.vx += (dx / d) * f;
         p.vy += (dy / d) * f;
         p.boost = Math.min(1, p.boost + f * 0.3);
@@ -726,7 +742,9 @@ function animateCount(el, target, suffix, dur) {
       if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10;
 
       p.tw += p.ts;
-      var alpha = (0.45 + 0.5 * (0.5 + 0.5 * Math.sin(p.tw))) * (0.7 + p.boost * 0.9);
+      // Cursor proximity brightens the spark (drives the "reaction" read).
+      var proxBoost = Math.min(1, (1 - Math.sqrt(d2) / repelR) * 1.4);
+      var alpha = (0.45 + 0.5 * (0.5 + 0.5 * Math.sin(p.tw))) * (0.7 + Math.max(p.boost, proxBoost) * 0.9 + moveBoost * 0.25);
       alpha = Math.min(0.95, alpha);
 
       var glowR = p.r * (4 + p.boost * 3);
@@ -755,15 +773,34 @@ function animateCount(el, target, suffix, dur) {
 
       if (d2 < glintR2 && d2 > 1) {
         var gd = Math.sqrt(d2);
-        var ga = (1 - gd / glintR) * 0.22 * (pointer.inside ? 1 : 0.4);
+        // Fine glowing threads linking nearby sparks to the cursor.
+        var ga = (1 - gd / glintR) * (0.30 + moveBoost * 0.40) * (pointer.inside ? 1 : 0.4);
         ctx.beginPath();
         ctx.strokeStyle = 'rgba(0, 240, 255,' + ga.toFixed(3) + ')';
-        ctx.lineWidth = 0.5;
+        ctx.lineWidth = 0.6;
         ctx.moveTo(p.x, p.y);
         ctx.lineTo(pointer.x, pointer.y);
         ctx.stroke();
       }
     }
+
+    // Fast pointer movement emits tiny spark bursts at the cursor.
+    if (pointer.inside && ptrSpeed > 6 && particles.length < 110 && Math.random() < 0.5) {
+      var burst = 2 + (Math.random() < 0.4 ? 1 : 0);
+      for (var s = 0; s < burst; s++) {
+        var ang = Math.random() * Math.PI * 2;
+        var sp = 1 + Math.random() * 2.2;
+        var np = makeSpark();
+        np.x = pointer.x + (Math.random() - 0.5) * 30;
+        np.y = pointer.y + (Math.random() - 0.5) * 30;
+        np.vx = Math.cos(ang) * sp;
+        np.vy = Math.sin(ang) * sp;
+        np.boost = 0.8;
+        particles.push(np);
+      }
+    }
+    if (particles.length > 140) particles.splice(0, particles.length - 140);
+
     ctx.globalCompositeOperation = 'source-over';
     rafId = requestAnimationFrame(frame);
   }
@@ -775,18 +812,32 @@ function animateCount(el, target, suffix, dur) {
   // touchstart/touchmove are fallbacks for older engines. Coordinates are
   // viewport-relative because the layer is position:fixed.
   function onMove(clientX, clientY) {
+    var now = performance.now();
+    if (lastPX >= 0 && lastPT > 0) {
+      var dt = Math.max(1, now - lastPT);
+      // px per ~16ms frame, smoothed — drives glow, threads and bursts.
+      var inst = Math.sqrt((clientX - lastPX) * (clientX - lastPX) +
+        (clientY - lastPY) * (clientY - lastPY)) / dt * 16;
+      ptrSpeed = ptrSpeed * 0.75 + inst * 0.25;
+      if (inst > 0.4) moveBoost = Math.min(1, moveBoost + inst * 0.08);
+    }
+    lastPX = clientX; lastPY = clientY; lastPT = now;
     pointer.tx = clientX;
     pointer.ty = clientY;
     pointer.inside = true;
   }
-  window.addEventListener('pointermove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
-  window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
-  window.addEventListener('touchstart', function (e) {
-    if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
-  window.addEventListener('touchmove', function (e) {
-    if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
-  }, { passive: true });
+  // Listen at every level so no browser/element quirk can swallow the move.
+  [window, document.body, document].forEach(function (host) {
+    if (!host || !host.addEventListener) return;
+    host.addEventListener('pointermove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
+    host.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
+    host.addEventListener('touchstart', function (e) {
+      if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    host.addEventListener('touchmove', function (e) {
+      if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+  });
   document.documentElement.addEventListener('pointerleave', function () { pointer.inside = false; });
   document.documentElement.addEventListener('mouseleave', function () { pointer.inside = false; });
   window.addEventListener('touchend', function () { pointer.inside = false; }, { passive: true });
