@@ -267,9 +267,8 @@ body::before {
   min-height: 118px;
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
-.s2-fact .f-emoji { font-size: 2rem; }
-.s2-fact .f-title { font-weight: 800; font-size: 0.95rem; }
-.s2-fact .f-desc { font-size: 0.75rem; color: var(--txt-dim); }
+.s2-fact .f-emoji { font-size: 2.4rem; }
+.s2-fact .f-title { font-weight: 900; font-size: 1.05rem; }
 /* Face-down recall state: content fully hidden (no blur leak), big "?" */
 .s2-fact.masked {
   border-color: rgba(255,209,102,0.55);

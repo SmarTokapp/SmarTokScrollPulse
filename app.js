@@ -132,11 +132,13 @@ function parseFact(i) {
 }
 
 function startStep2() {
-  setStepChrome(2, 's2_title', 's2_instr');
+  setStepChrome(2, 's2_title', 's2_sub');
   showScreen('screen-step');
   $('#area-s2').hidden = false;
 
-  const facts = [0, 1, 2, 3].map(parseFact);
+  // 8-card pool → pick 4 distinct cards in shuffled positions every run, so
+  // retakes never repeat the same layout.
+  const facts = shuffle([0, 1, 2, 3, 4, 5, 6, 7]).slice(0, 4).map(parseFact);
   const factsEl = $('#s2-facts');
   const phaseEl = $('#s2-phase-label');
   factsEl.innerHTML = '';
@@ -148,14 +150,14 @@ function startStep2() {
     d.className = 's2-fact';
     d.dataset.idx = idx;
     d.innerHTML = '<span class="f-emoji">' + f.emoji + '</span>' +
-      '<span class="f-title">' + escapeHtml(f.title) + '</span>' +
-      '<span class="f-desc">' + escapeHtml(f.desc) + '</span>';
+      '<span class="f-title">' + escapeHtml(f.title) + '</span>';
     d.addEventListener('pointerdown', (e) => { e.preventDefault(); onFactTap(d, idx); });
     factsEl.appendChild(d);
   });
 
-  // Recall prompts: 3 of the 4 facts, shuffled — each references the fact's
-  // description so it cannot be guessed without memorizing the cards.
+  // Recall prompts: 3 of the 4 shown cards, shuffled — each asks for the
+  // card's main title (the bold word memorized on the face), e.g.
+  // "Where was 'Octopus'?"
   const promptOrder = shuffle([0, 1, 2, 3]).slice(0, 3);
   let pi = 0, correct = 0, locked = false;
 
@@ -166,7 +168,7 @@ function startStep2() {
   function showPrompt() {
     if (runId !== stepRunId) return;
     if (pi >= promptOrder.length) { finishStep2(); return; }
-    phaseEl.textContent = t('s2_q', { x: facts[promptOrder[pi]].desc });
+    phaseEl.textContent = t('s2_q', { x: facts[promptOrder[pi]].title });
   }
 
   function onFactTap(card, idx) {
