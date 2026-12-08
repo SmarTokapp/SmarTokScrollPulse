@@ -632,11 +632,38 @@ function animateCount(el, target, suffix, dur) {
 // ResizeObserver + devicePixelRatio scaling (no reload needed), reacts to
 // mousemove/touchmove, and drifts autonomously when idle.
 (function initBgFx() {
+  // Self-healing: if the markup is missing or was stripped, build the layer
+  // dynamically and prepend it to <body> so the effect can never silently
+  // fail to exist.
+  var fx = document.querySelector('.bg-fx');
+  if (!fx) {
+    fx = document.createElement('div');
+    fx.className = 'bg-fx';
+    fx.setAttribute('aria-hidden', 'true');
+    document.body.insertBefore(fx, document.body.firstChild);
+  }
   var spot = document.getElementById('bg-spot');
+  if (!spot) {
+    spot = document.createElement('div');
+    spot.id = 'bg-spot';
+    spot.className = 'bg-spot';
+    fx.insertBefore(spot, fx.firstChild);
+  }
   var canvas = document.getElementById('bg-sparks');
-  if (!canvas || !spot) return;
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'bg-sparks';
+    fx.appendChild(canvas);
+  }
+  // Inline critical styles: the canvas must be visible even if the
+  // stylesheet fails to load or is cached stale.
+  canvas.style.cssText = 'position:fixed;inset:0;z-index:0;width:100vw;height:100vh;' +
+    'display:block;opacity:1;visibility:visible;pointer-events:none;';
+  fx.style.cssText = 'position:fixed;inset:0;z-index:0;overflow:hidden;' +
+    'pointer-events:none;display:block;opacity:1;visibility:visible;';
 
   var ctx = canvas.getContext('2d');
+  if (!ctx) return;
   var W = 0, H = 0;
   var SPOT_RADIUS = 380;
   var pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
@@ -870,7 +897,23 @@ function animateCount(el, target, suffix, dur) {
     if (!document.hidden) scheduleResize();
   });
 
-  // Immediate first pass: measure + seed + start synchronously.
+  // Recovery kick: re-measure, re-seed and guarantee the rAF loop is alive
+  // after full load, bfcache restores and tab re-activation.
+  function kick() {
+    resize();
+    seedSparks();
+    pointer.x = pointer.tx = W / 2;
+    pointer.y = pointer.ty = H / 2;
+    start();
+  }
+  window.addEventListener('load', kick);
+  window.addEventListener('pageshow', kick);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) kick();
+  });
+
+  // Immediate first pass: measure + seed + start synchronously so the
+  // canvas has explicit non-zero width/height before first paint.
   resize();
   seedSparks();
   pointer.x = pointer.tx = W / 2;

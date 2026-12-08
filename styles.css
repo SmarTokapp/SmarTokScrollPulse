@@ -16,12 +16,16 @@
 
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html { height: 100%; }
+html {
+  height: 100%;
+  background: #09090d;
+}
 body {
-  min-height: 100%;
+  min-height: 100vh;
+  position: relative;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--bg);
+  background: transparent;
   color: var(--txt);
   font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif;
   font-size: 16px;
@@ -39,6 +43,7 @@ body::before {
 }
 .app {
   position: relative; z-index: 1;
+  background: transparent;
   max-width: 480px;
   margin: 0 auto;
   min-height: 100dvh;
@@ -93,8 +98,11 @@ body::before {
 .bg-fx {
   position: fixed; inset: 0; z-index: 0;
   overflow: hidden; pointer-events: none;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
 }
-.bg-spot {
+.bg-fx .bg-spot {
   position: absolute; top: 0; left: 0;
   width: 760px; height: 760px; border-radius: 50%;
   background: radial-gradient(circle,
@@ -107,7 +115,14 @@ body::before {
   will-change: transform, opacity;
   transform: translate3d(-380px, -380px, 0);
 }
-#bg-sparks { position: absolute; inset: 0; width: 100vw; height: 100vh; display: block; }
+#bg-sparks {
+  position: fixed; inset: 0; z-index: 0;
+  width: 100vw; height: 100vh;
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none;
+}
 @keyframes screenin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ─── Hero: full-height balanced layout ─── */
