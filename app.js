@@ -63,7 +63,6 @@ function startStep1() {
   setStepChrome(1, 's1_title', 's1_instr');
   showScreen('screen-step');
   $('#area-s1').hidden = false;
-  document.body.classList.add('locked');
 
   const feed = $('#s1-feed');
   feed.innerHTML = '';
@@ -139,7 +138,6 @@ function startStep2() {
   setStepChrome(2, 's2_title', 's2_instr');
   showScreen('screen-step');
   $('#area-s2').hidden = false;
-  document.body.classList.add('locked');
 
   const facts = [0, 1, 2, 3].map(parseFact);
   const factsEl = $('#s2-facts');
@@ -160,11 +158,13 @@ function startStep2() {
   const icons = facts.map((f) => f.emoji);
   // question order: shuffled fact indices
   const order = shuffle([0, 1, 2, 3]);
+  const runId = stepRunId;
   let qi = 0, correct = 0;
   let quizTimer = null, qTimeout = null;
   let phaseTimers = [];
 
   function showQuestion() {
+    if (runId !== stepRunId) return;
     if (qi >= order.length) { finishStep2(); return; }
     const fi = order[qi];
     const f = facts[fi];
@@ -184,6 +184,7 @@ function startStep2() {
   }
 
   function answer(ok) {
+    if (runId !== stepRunId) return;
     if (qTimeout) { clearTimeout(qTimeout); qTimeout = null; }
     const opts = $('#s2-opts');
     if (ok) correct++;
@@ -198,6 +199,7 @@ function startStep2() {
   }
 
   function finishStep2() {
+    if (runId !== stepRunId) return;
     quizEl.hidden = true;
     factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.remove('masked'));
     audit.s2 = correct * 25;
@@ -206,10 +208,12 @@ function startStep2() {
 
   // Phases: view 3.0s → mask 0.9s → quiz (remaining time)
   phaseTimers.push(setTimeout(() => {
+    if (runId !== stepRunId) return;
     factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.add('masked'));
     phaseEl.textContent = t('s2_mask');
   }, 3000));
   phaseTimers.push(setTimeout(() => {
+    if (runId !== stepRunId) return;
     phaseEl.textContent = '';
     showQuestion();
   }, 3900));
@@ -241,7 +245,6 @@ function startStep3() {
   setStepChrome(3, 's3_title', 's3_instr');
   showScreen('screen-step');
   $('#area-s3').hidden = false;
-  document.body.classList.add('locked');
 
   const targetEl = $('#s3-target');
   const ruleEl = $('#s3-rule');
@@ -251,6 +254,7 @@ function startStep3() {
   let hits = 0, errors = 0;
   let target = null;
   let roundTimer = null;
+  const runId = stepRunId;
 
   function pickTarget() {
     target = {
@@ -287,7 +291,7 @@ function startStep3() {
         if (ok) { hits++; b.classList.add('hit'); }
         else { errors++; b.classList.add('bad'); }
         scoreEl.textContent = '✓ ' + hits + '   ✗ ' + errors;
-        setTimeout(newRound, 220);
+        setTimeout(() => { if (runId === stepRunId) newRound(); }, 220);
       });
       optsEl.appendChild(b);
     });
@@ -332,7 +336,6 @@ function startStep4() {
   setStepChrome(4, 's4_title', 's4_instr');
   showScreen('screen-step');
   $('#area-s4').hidden = false;
-  document.body.classList.add('locked');
 
   const questions = [
     { key: 's4_q1', opts: ['s4_h0', 's4_h1', 's4_h2', 's4_h3'] },
@@ -341,8 +344,10 @@ function startStep4() {
   let qi = 0;
   const answers = [null, null];
   let qTimeout = null;
+  const runId = stepRunId;
 
   function renderQ() {
+    if (runId !== stepRunId) return;
     const q = questions[qi];
     $('#s4-q-text').textContent = t(q.key);
     const wrap = $('#s4-opts');
@@ -366,6 +371,7 @@ function startStep4() {
   }
 
   function pick(idx) {
+    if (runId !== stepRunId) return;
     if (qTimeout) { clearTimeout(qTimeout); qTimeout = null; }
     if (idx !== null) {
       answers[qi] = idx;
@@ -381,6 +387,7 @@ function startStep4() {
   }
 
   function finish() {
+    if (runId !== stepRunId) return;
     audit.hIdx = answers[0] === null ? 1 : answers[0]; // neutral default = middle option
     audit.nIdx = answers[1] === null ? 1 : answers[1];
     audit.habit = clamp(Math.round(((audit.hIdx + audit.nIdx) / 6) * 100), 0, 100);
@@ -403,11 +410,18 @@ function startStep4() {
 // ═══ STEP ORCHESTRATION ══════════════════════════════════════════════
 const STEPS = [startStep1, startStep2, startStep3, startStep4];
 let stepIndex = 0;
+// Incremented by cleanupActiveStep(); async callbacks captured a stale id
+// and bail out, guaranteeing zero leftover timers/DOM after any transition.
+let stepRunId = 0;
 
-function nextStep() {
-  document.body.classList.remove('locked');
+function cleanupActiveStep() {
+  stepRunId++;
   stopTimer();
   if (stepCleanup) { stepCleanup(); stepCleanup = null; }
+}
+
+function nextStep() {
+  cleanupActiveStep();
   stepIndex++;
   if (stepIndex < STEPS.length) {
     STEPS[stepIndex]();
@@ -417,10 +431,27 @@ function nextStep() {
 }
 
 function startAudit() {
+  cleanupActiveStep();
+  // Reset every score, counter, and dynamically spawned node so a retake
+  // starts 100% fresh regardless of where the previous run ended.
   audit.s1 = audit.s2 = audit.s3 = 0;
   audit.habit = null; audit.hIdx = 0; audit.nIdx = 0;
+  $('#s1-hits').textContent = '0';
+  $('#s1-traps').textContent = '0';
+  $('#s1-feed').innerHTML = '';
+  $('#s2-phase-label').textContent = '';
+  $('#s2-facts').innerHTML = '';
+  $('#s2-quiz').hidden = true;
+  $('#s2-opts').innerHTML = '';
+  $('#s3-target').innerHTML = '';
+  $('#s3-rule').textContent = '';
+  $('#s3-opts').innerHTML = '';
+  $('#s3-score').textContent = '';
+  $('#s4-q-text').textContent = '';
+  $('#s4-opts').innerHTML = '';
+  $('#s4-progress').innerHTML = '';
+  $('#timer-bar').style.width = '100%';
   stepIndex = 0;
-  stepCleanup = null;
   STEPS[0]();
 }
 
@@ -439,7 +470,8 @@ function computeScores() {
 }
 
 function showResults() {
-  document.body.classList.remove('locked');
+  // Strict isolation: hide every step panel before showing the dashboard.
+  ['area-s1', 'area-s2', 'area-s3', 'area-s4'].forEach((id) => { $('#' + id).hidden = true; });
   showScreen('screen-result');
   const { autopilot, focusSpan, arch } = computeScores();
 
@@ -588,6 +620,194 @@ function animateCount(el, target, suffix, dur) {
   }
   requestAnimationFrame(frame);
 }
+
+// ═══ FIXED INTERACTIVE BACKGROUND ════════════════════════════════════
+// Ported from SmarTokWebsite's showcase FX: cursor spotlight + spark
+// particles on a fixed full-viewport canvas. Initializes immediately via
+// ResizeObserver + devicePixelRatio scaling (no reload needed), reacts to
+// mousemove/touchmove, and drifts autonomously when idle.
+(function initBgFx() {
+  var spot = document.getElementById('bg-spot');
+  var canvas = document.getElementById('bg-sparks');
+  if (!canvas || !spot) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  var ctx = canvas.getContext('2d');
+  var W = 0, H = 0;
+  var SPOT_RADIUS = 340;
+  var pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
+  var spotOpacity = 0.35;
+  var idleT = Math.random() * Math.PI * 2;
+  var particles = [];
+  var rafId = null;
+
+  var SPARK_COLORS = [
+    '0, 240, 255',   // electric cyan (dominant)
+    '0, 240, 255',
+    '0, 240, 255',
+    '255, 255, 255', // soft white
+    '255, 46, 99'    // ScrollPulse coral accent
+  ];
+
+  function resize() {
+    W = window.innerWidth || document.documentElement.clientWidth;
+    H = window.innerHeight || document.documentElement.clientHeight;
+    if (W <= 0 || H <= 0) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (!pointer.inside) { pointer.tx = W / 2; pointer.ty = H / 2; }
+  }
+
+  function makeSpark() {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: 0, vy: 0,
+      bx: (Math.random() - 0.5) * 0.3,
+      by: (Math.random() - 0.5) * 0.22 - 0.04,
+      r: 0.6 + Math.random() * 1.6,
+      c: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
+      tw: Math.random() * Math.PI * 2,
+      ts: 0.01 + Math.random() * 0.025,
+      boost: 0
+    };
+  }
+
+  function seedSparks() {
+    particles = [];
+    var count = Math.max(40, Math.min(90, Math.round((W * H) / 26000)));
+    for (var i = 0; i < count; i++) particles.push(makeSpark());
+  }
+
+  function frame() {
+    // Idle drift: gentle autonomous orbit when no pointer is active.
+    if (!pointer.inside) {
+      idleT += 0.004;
+      pointer.tx = (W / 2) + Math.sin(idleT) * W * 0.22;
+      pointer.ty = (H / 2) + Math.cos(idleT * 0.7) * H * 0.18;
+    }
+    pointer.x += (pointer.tx - pointer.x) * 0.09;
+    pointer.y += (pointer.ty - pointer.y) * 0.09;
+    spotOpacity += ((pointer.inside ? 0.55 : 0.35) - spotOpacity) * 0.06;
+    spot.style.opacity = spotOpacity.toFixed(3);
+    spot.style.transform = 'translate3d(' +
+      (pointer.x - SPOT_RADIUS) + 'px,' + (pointer.y - SPOT_RADIUS) + 'px,0)';
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.globalCompositeOperation = 'lighter';
+
+    var repelR = 150, repelR2 = repelR * repelR;
+    var glintR = 170, glintR2 = glintR * glintR;
+
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      var dx = p.x - pointer.x, dy = p.y - pointer.y;
+      var d2 = dx * dx + dy * dy;
+      if (d2 < repelR2 && d2 > 0.01) {
+        var d = Math.sqrt(d2);
+        var f = ((repelR - d) / repelR) * 0.55;
+        p.vx += (dx / d) * f;
+        p.vy += (dy / d) * f;
+        p.boost = Math.min(1, p.boost + f * 0.3);
+      }
+      p.boost *= 0.94;
+      p.vx = p.vx * 0.95 + p.bx * 0.05;
+      p.vy = p.vy * 0.95 + p.by * 0.05;
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10;
+
+      p.tw += p.ts;
+      var alpha = (0.18 + 0.5 * (0.5 + 0.5 * Math.sin(p.tw))) * (0.6 + p.boost * 0.9);
+      alpha = Math.min(1, alpha);
+
+      var glowR = p.r * (4 + p.boost * 3);
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(' + p.c + ',' + (alpha * 0.18).toFixed(3) + ')';
+      ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(' + p.c + ',' + alpha.toFixed(3) + ')';
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (d2 < glintR2 && d2 > 1) {
+        var gd = Math.sqrt(d2);
+        var ga = (1 - gd / glintR) * 0.22 * (pointer.inside ? 1 : 0.4);
+        ctx.beginPath();
+        ctx.strokeStyle = 'rgba(0, 240, 255,' + ga.toFixed(3) + ')';
+        ctx.lineWidth = 0.5;
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(pointer.x, pointer.y);
+        ctx.stroke();
+      }
+    }
+    ctx.globalCompositeOperation = 'source-over';
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() { if (rafId === null) rafId = requestAnimationFrame(frame); }
+  function stop() { if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; } }
+
+  // Pointer input: pointermove covers mouse/pen/touch-drag; mousemove and
+  // touchstart/touchmove are fallbacks for older engines. Coordinates are
+  // viewport-relative because the layer is position:fixed.
+  function onMove(clientX, clientY) {
+    pointer.tx = clientX;
+    pointer.ty = clientY;
+    pointer.inside = true;
+  }
+  window.addEventListener('pointermove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
+  window.addEventListener('mousemove', function (e) { onMove(e.clientX, e.clientY); }, { passive: true });
+  window.addEventListener('touchstart', function (e) {
+    if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (e.touches.length) onMove(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function () { pointer.inside = false; });
+  document.documentElement.addEventListener('mouseleave', function () { pointer.inside = false; });
+  window.addEventListener('touchend', function () { pointer.inside = false; }, { passive: true });
+  window.addEventListener('touchcancel', function () { pointer.inside = false; }, { passive: true });
+
+  // Resize pipeline: ResizeObserver (content/viewport changes), window
+  // resize/orientation/visualViewport, plus pageshow/visibilitychange so the
+  // effect always renders correctly on first visit — never 0x0.
+  var resizeTimer = null;
+  function scheduleResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      resize();
+      seedSparks();
+    }, 120);
+  }
+  if ('ResizeObserver' in window) {
+    var fxParent = canvas.parentNode;
+    var ro = new ResizeObserver(scheduleResize);
+    ro.observe(fxParent);
+    ro.observe(document.body);
+  }
+  window.addEventListener('resize', scheduleResize);
+  window.addEventListener('orientationchange', scheduleResize);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', scheduleResize);
+  }
+  window.addEventListener('pageshow', scheduleResize);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) scheduleResize();
+  });
+
+  // Immediate first pass: measure + seed + start synchronously.
+  resize();
+  seedSparks();
+  pointer.x = pointer.tx = W / 2;
+  pointer.y = pointer.ty = H / 2;
+  start();
+  scheduleResize();
+})();
 
 // ═══ Init ════════════════════════════════════════════════════════════
 function init() {

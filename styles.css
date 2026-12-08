@@ -15,8 +15,12 @@
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; }
+[hidden] { display: none !important; }
+html { height: 100%; }
 body {
+  min-height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: var(--bg);
   color: var(--txt);
   font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, 'Noto Sans', 'Noto Sans Arabic', 'Noto Sans Devanagari', sans-serif;
@@ -73,8 +77,30 @@ body::before {
 /* ─── Screens ─── */
 #app-main { flex: 1; display: flex; flex-direction: column; }
 .screen { display: none; flex: 1; flex-direction: column; animation: screenin 0.35s ease both; }
-body.locked { overflow: hidden; }
 .screen.active { display: flex; }
+
+/* ─── Fixed interactive background (ported from SmarTokWebsite showcase FX) ─── */
+.bg-fx {
+  position: fixed; inset: 0; z-index: 0;
+  overflow: hidden; pointer-events: none;
+}
+.bg-spot {
+  position: absolute; top: 0; left: 0;
+  width: 680px; height: 680px; border-radius: 50%;
+  background: radial-gradient(circle,
+    rgba(0, 240, 255, 0.20) 0%,
+    rgba(0, 240, 255, 0.08) 35%,
+    rgba(255, 46, 99, 0.07) 58%,
+    transparent 72%);
+  filter: blur(50px);
+  opacity: 0.35;
+  will-change: transform, opacity;
+  transform: translate3d(-340px, -340px, 0);
+}
+#bg-sparks { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .bg-fx { display: none; }
+}
 @keyframes screenin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
 /* ─── Hero ─── */
@@ -164,7 +190,7 @@ body.locked { overflow: hidden; }
 .dot-cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
 .dot-coral { background: var(--coral); box-shadow: 0 0 8px var(--coral); }
 .s1-feed {
-  position: relative; flex: 1; min-height: 300px; max-height: 46vh;
+  position: relative; flex: 1; min-height: 240px;
   background: var(--bg2); border: 1px solid var(--line); border-radius: var(--radius);
   overflow: hidden;
 }
@@ -370,4 +396,23 @@ body.locked { overflow: hidden; }
   .s2-facts { gap: 8px; }
   .r-grid { flex-direction: column; }
   .r-card-wide { flex: none; }
+}
+
+/* Short viewports (landscape phones, small windows): compact everything so
+   each step still fits above the fold, with page scroll as the fallback. */
+@media (max-height: 700px) {
+  .app { padding-top: 8px; }
+  .hero-kicker { margin-top: 0; }
+  .hero-title { font-size: 1.45rem; margin: 8px 0 6px; }
+  .hero-sub { font-size: 0.85rem; margin-bottom: 12px; }
+  .pulse-preview { width: 120px; height: 120px; margin-bottom: 14px; }
+  .pulse-core { width: 38px; height: 38px; }
+  .hero-note { margin-top: 8px; }
+  .step-title { font-size: 1.15rem; }
+  .step-instr { font-size: 0.82rem; margin-bottom: 10px; }
+  .s1-feed { min-height: 200px; }
+  .s2-fact { padding: 10px 8px; }
+  .s2-fact .f-emoji { font-size: 1.5rem; }
+  .s3-opt { padding: 14px 8px; }
+  .r-grid { margin-bottom: 12px; }
 }
