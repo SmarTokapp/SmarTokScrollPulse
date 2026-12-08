@@ -54,8 +54,8 @@ body::before {
 }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.5px; }
 .header-logo {
-  width: 28px; height: 28px; border-radius: 6px;
-  object-fit: contain; display: block;
+  width: 28px; height: 28px; max-width: 28px; max-height: 28px;
+  border-radius: 7px; flex-shrink: 0; object-fit: cover;
 }
 .brand-dot {
   width: 12px; height: 12px; border-radius: 50%;
