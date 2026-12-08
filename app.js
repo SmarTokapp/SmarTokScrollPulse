@@ -150,7 +150,7 @@ function startStep2() {
     d.innerHTML = '<span class="f-emoji">' + f.emoji + '</span>' +
       '<span class="f-title">' + escapeHtml(f.title) + '</span>' +
       '<span class="f-desc">' + escapeHtml(f.desc) + '</span>';
-    d.addEventListener('click', () => onFactTap(d, idx));
+    d.addEventListener('pointerdown', (e) => { e.preventDefault(); onFactTap(d, idx); });
     factsEl.appendChild(d);
   });
 
@@ -200,21 +200,30 @@ function startStep2() {
     nextStep();
   }
 
-  // Memorize 4s → flip all cards face-down → recall prompts (25s safety cap).
-  phaseEl.textContent = t('s2_view');
+  // Memorize 4s (live countdown badge) → flip all cards face-down → recall
+  // prompts (25s safety cap).
+  let secsLeft = 4;
+  phaseEl.textContent = t('s2_memorize', { s: secsLeft });
+  const countTimer = setInterval(() => {
+    if (runId !== stepRunId) return;
+    secsLeft--;
+    if (secsLeft > 0) phaseEl.textContent = t('s2_memorize', { s: secsLeft });
+  }, 1000);
   const maskTimer = setTimeout(() => {
     if (runId !== stepRunId) return;
+    clearInterval(countTimer);
     factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.add('masked'));
     showPrompt();
   }, 4000);
 
   runTimer(25, (frac) => paintTimer(frac, 25), () => {
     clearTimeout(maskTimer);
+    clearInterval(countTimer);
     audit.s2 = Math.round((correct / promptOrder.length) * 100);
     nextStep();
   });
 
-  stepCleanup = () => clearTimeout(maskTimer);
+  stepCleanup = () => { clearTimeout(maskTimer); clearInterval(countTimer); };
 }
 
 // ═══ STEP 3 — Rapid Focus Switch ═════════════════════════════════════
@@ -223,7 +232,7 @@ const S3_COLORS = [
   { name: 'cyan', hex: '#00f0ff' },
   { name: 'coral', hex: '#ff2e63' },
   { name: 'gold', hex: '#ffd166' },
-  { name: 'violet', hex: '#8b5cf6' },
+  { name: 'emerald', hex: '#2ee66b' },
 ];
 
 function startStep3() {
@@ -246,15 +255,17 @@ function startStep3() {
       shape: S3_SHAPES[Math.floor(Math.random() * S3_SHAPES.length)],
       color: S3_COLORS[Math.floor(Math.random() * S3_COLORS.length)],
     };
-    // Single clear Target Card: one shape glyph + one colored dot.
-    targetEl.innerHTML = '<span class="tc-shape">' + target.shape + '</span>' +
-      '<span class="tc-dot" style="background:' + target.color.hex + ';color:' + target.color.hex + '"></span>';
+    // Single unmistakable Target: ONE large geometric shape rendered in the
+    // target color — the user reads both shape and color off the same glyph.
+    targetEl.innerHTML = '<span class="tc-shape" style="color:' + target.color.hex + '">' + target.shape + '</span>';
   }
 
   function renderOptions() {
     optsEl.innerHTML = '';
     const correctVal = rule === 'shape' ? target.shape : target.color;
-    // Build 4 options; exactly one matches the active rule attribute.
+    // Build 4 options; exactly one matches the active rule attribute. Every
+    // card shows ONE colored shape — both attributes stay visible so the user
+    // must actively filter shape vs. color.
     const options = [];
     if (rule === 'shape') {
       // all different shapes; colors random
@@ -270,8 +281,7 @@ function startStep3() {
     shuffle(options).forEach((opt) => {
       const b = document.createElement('button');
       b.className = 's3-opt';
-      b.innerHTML = '<span class="so-shape">' + opt.shape + '</span>' +
-        '<span class="so-dot" style="background:' + opt.color.hex + '"></span>';
+      b.innerHTML = '<span class="so-shape" style="color:' + opt.color.hex + '">' + opt.shape + '</span>';
       b.addEventListener('click', () => {
         const val = rule === 'shape' ? opt.shape : opt.color;
         const ok = val === correctVal;
@@ -286,13 +296,17 @@ function startStep3() {
 
   function setRule(r, announce) {
     rule = r;
-    // Large unmistakable instruction banner, localized per rule.
-    ruleEl.textContent = r === 'shape' ? t('s3_instr_shape') : t('s3_instr_color');
+    // High-contrast pill banner: big bold MATCH SHAPE / MATCH COLOR label on
+    // top, localized instruction as a smaller sub-line.
+    ruleEl.innerHTML =
+      '<span class="srb-rule">' + t(r === 'shape' ? 's3_match_shape' : 's3_match_color') + '</span>' +
+      '<span class="srb-sub">' + t(r === 'shape' ? 's3_instr_shape' : 's3_instr_color') + '</span>';
     ruleEl.className = 's3-rule-banner ' + r;
-    optsEl.dataset.rule = r; // dims the non-rule attribute on each card
     if (announce) {
-      ruleEl.style.transform = 'scale(1.04)';
-      setTimeout(() => { ruleEl.style.transform = ''; }, 200);
+      // Restart the pulse animation on every rule flip.
+      ruleEl.classList.remove('flip');
+      void ruleEl.offsetWidth;
+      ruleEl.classList.add('flip');
     }
     newRound();
   }
@@ -304,12 +318,12 @@ function startStep3() {
 
   setRule('shape', false);
 
-  // Rule flips every 4s: shape → color → shape → color …
+  // Rule flips every 4.5s: shape → color → shape → color …
   let flip = 0;
   roundTimer = setInterval(() => {
     flip++;
     setRule(flip % 2 === 1 ? 'color' : 'shape', true);
-  }, 4000);
+  }, 4500);
 
   runTimer(STEP_DURATIONS.s3, (frac) => paintTimer(frac, STEP_DURATIONS.s3), () => {
     clearInterval(roundTimer);
