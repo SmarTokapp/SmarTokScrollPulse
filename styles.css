@@ -53,6 +53,10 @@ body::before {
   padding: 6px 2px 14px;
 }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.5px; }
+.header-logo {
+  width: 28px; height: 28px; border-radius: 6px;
+  object-fit: contain; display: block;
+}
 .brand-dot {
   width: 12px; height: 12px; border-radius: 50%;
   background: var(--cyan);

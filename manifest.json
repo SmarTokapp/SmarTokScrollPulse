@@ -1,0 +1,24 @@
+{
+  "short_name": "ScrollPulse",
+  "name": "ScrollPulse — Focus & Doomscrolling Audit",
+  "description": "60-Second Doomscrolling & Focus Audit by SmarTok",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "./index.html",
+  "background_color": "#09090d",
+  "theme_color": "#09090d",
+  "display": "standalone",
+  "orientation": "portrait"
+}
