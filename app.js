@@ -138,95 +138,83 @@ function startStep2() {
 
   const facts = [0, 1, 2, 3].map(parseFact);
   const factsEl = $('#s2-facts');
-  const quizEl = $('#s2-quiz');
   const phaseEl = $('#s2-phase-label');
   factsEl.innerHTML = '';
-  quizEl.hidden = true;
+  const runId = stepRunId;
 
-  facts.forEach((f) => {
+  // The 4 fact cards ARE the answer grid — no separate button row.
+  facts.forEach((f, idx) => {
     const d = document.createElement('div');
     d.className = 's2-fact';
+    d.dataset.idx = idx;
     d.innerHTML = '<span class="f-emoji">' + f.emoji + '</span>' +
       '<span class="f-title">' + escapeHtml(f.title) + '</span>' +
       '<span class="f-desc">' + escapeHtml(f.desc) + '</span>';
+    d.addEventListener('click', () => onFactTap(d, idx));
     factsEl.appendChild(d);
   });
 
-  const icons = facts.map((f) => f.emoji);
-  // question order: shuffled fact indices
-  const order = shuffle([0, 1, 2, 3]);
-  const runId = stepRunId;
-  let qi = 0, correct = 0;
-  let quizTimer = null, qTimeout = null;
-  let phaseTimers = [];
+  // Recall prompts: 3 of the 4 facts, shuffled — each references the fact's
+  // description so it cannot be guessed without memorizing the cards.
+  const promptOrder = shuffle([0, 1, 2, 3]).slice(0, 3);
+  let pi = 0, correct = 0, locked = false;
 
-  function showQuestion() {
-    if (runId !== stepRunId) return;
-    if (qi >= order.length) { finishStep2(); return; }
-    const fi = order[qi];
-    const f = facts[fi];
-    $('#s2-q-text').textContent = t('s2_q', { x: f.title });
-    const opts = $('#s2-opts');
-    opts.innerHTML = '';
-    shuffle(icons.slice()).forEach((icon) => {
-      const b = document.createElement('button');
-      b.className = 'opt-btn';
-      b.textContent = icon;
-      b.addEventListener('click', () => answer(icon === f.emoji));
-      opts.appendChild(b);
-    });
-    quizEl.hidden = false;
-    // auto-advance after 3.5s if unanswered
-    qTimeout = setTimeout(() => answer(false), 3500);
+  function isRecalling() {
+    return !!factsEl.querySelector('.s2-fact.masked');
   }
 
-  function answer(ok) {
+  function showPrompt() {
     if (runId !== stepRunId) return;
-    if (qTimeout) { clearTimeout(qTimeout); qTimeout = null; }
-    const opts = $('#s2-opts');
-    if (ok) correct++;
-    // flash correct/wrong then advance
-    const btns = opts.querySelectorAll('.opt-btn');
-    btns.forEach((b) => {
-      b.disabled = true;
-      if (b.textContent === facts[order[qi]].emoji) b.classList.add('correct');
-    });
-    qi++;
-    setTimeout(showQuestion, 450);
+    if (pi >= promptOrder.length) { finishStep2(); return; }
+    phaseEl.textContent = t('s2_q', { x: facts[promptOrder[pi]].desc });
+  }
+
+  function onFactTap(card, idx) {
+    if (runId !== stepRunId || locked || !isRecalling()) return;
+    locked = true;
+    const ok = idx === promptOrder[pi];
+    if (ok) {
+      correct++;
+      card.classList.remove('masked'); // reveal the correct card's content
+      card.classList.add('correct');
+    } else {
+      card.classList.add('wrong');
+    }
+    pi++;
+    setTimeout(() => {
+      if (runId !== stepRunId) return;
+      factsEl.querySelectorAll('.s2-fact').forEach((el) => {
+        el.classList.remove('correct', 'wrong');
+        if (el.dataset.idx !== String(promptOrder[pi - 1])) el.classList.add('masked');
+      });
+      // keep the just-answered correct card revealed; re-mask others
+      locked = false;
+      showPrompt();
+    }, 550);
   }
 
   function finishStep2() {
     if (runId !== stepRunId) return;
-    quizEl.hidden = true;
-    factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.remove('masked'));
-    audit.s2 = correct * 25;
+    factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.remove('masked', 'correct', 'wrong'));
+    audit.s2 = Math.round((correct / promptOrder.length) * 100);
     nextStep();
   }
 
-  // Phases: view 3.0s → mask 0.9s → quiz (remaining time)
-  phaseTimers.push(setTimeout(() => {
+  // Memorize 4s → flip all cards face-down → recall prompts (25s safety cap).
+  phaseEl.textContent = t('s2_view');
+  const maskTimer = setTimeout(() => {
     if (runId !== stepRunId) return;
     factsEl.querySelectorAll('.s2-fact').forEach((el) => el.classList.add('masked'));
-    phaseEl.textContent = t('s2_mask');
-  }, 3000));
-  phaseTimers.push(setTimeout(() => {
-    if (runId !== stepRunId) return;
-    phaseEl.textContent = '';
-    showQuestion();
-  }, 3900));
+    showPrompt();
+  }, 4000);
 
-  runTimer(STEP_DURATIONS.s2, (frac) => paintTimer(frac, STEP_DURATIONS.s2), () => {
-    phaseTimers.forEach(clearTimeout);
-    if (qTimeout) clearTimeout(qTimeout);
-    // if quiz still running, count what we have
-    audit.s2 = correct * 25;
+  runTimer(25, (frac) => paintTimer(frac, 25), () => {
+    clearTimeout(maskTimer);
+    audit.s2 = Math.round((correct / promptOrder.length) * 100);
     nextStep();
   });
 
-  stepCleanup = () => {
-    phaseTimers.forEach(clearTimeout);
-    if (qTimeout) clearTimeout(qTimeout);
-  };
+  stepCleanup = () => clearTimeout(maskTimer);
 }
 
 // ═══ STEP 3 — Rapid Focus Switch ═════════════════════════════════════
@@ -437,8 +425,6 @@ function startAudit() {
   $('#s1-feed').innerHTML = '';
   $('#s2-phase-label').textContent = '';
   $('#s2-facts').innerHTML = '';
-  $('#s2-quiz').hidden = true;
-  $('#s2-opts').innerHTML = '';
   $('#s3-target').innerHTML = '';
   $('#s3-rule').textContent = '';
   $('#s3-opts').innerHTML = '';
@@ -633,13 +619,12 @@ function animateCount(el, target, suffix, dur) {
   var spot = document.getElementById('bg-spot');
   var canvas = document.getElementById('bg-sparks');
   if (!canvas || !spot) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   var ctx = canvas.getContext('2d');
   var W = 0, H = 0;
-  var SPOT_RADIUS = 340;
+  var SPOT_RADIUS = 380;
   var pointer = { x: 0, y: 0, tx: 0, ty: 0, inside: false };
-  var spotOpacity = 0.35;
+  var spotOpacity = 0.32;
   var idleT = Math.random() * Math.PI * 2;
   var particles = [];
   var rafId = null;
@@ -670,7 +655,7 @@ function animateCount(el, target, suffix, dur) {
       vx: 0, vy: 0,
       bx: (Math.random() - 0.5) * 0.3,
       by: (Math.random() - 0.5) * 0.22 - 0.04,
-      r: 0.6 + Math.random() * 1.6,
+      r: 1 + Math.random() * 1.25, // 2px–4.5px diameter
       c: SPARK_COLORS[Math.floor(Math.random() * SPARK_COLORS.length)],
       tw: Math.random() * Math.PI * 2,
       ts: 0.01 + Math.random() * 0.025,
@@ -680,7 +665,8 @@ function animateCount(el, target, suffix, dur) {
 
   function seedSparks() {
     particles = [];
-    var count = Math.max(40, Math.min(90, Math.round((W * H) / 26000)));
+    // Fixed vivid density: 45–60 sparks regardless of viewport size.
+    var count = Math.max(45, Math.min(60, Math.round((W * H) / 28000)));
     for (var i = 0; i < count; i++) particles.push(makeSpark());
   }
 
@@ -693,7 +679,7 @@ function animateCount(el, target, suffix, dur) {
     }
     pointer.x += (pointer.tx - pointer.x) * 0.09;
     pointer.y += (pointer.ty - pointer.y) * 0.09;
-    spotOpacity += ((pointer.inside ? 0.55 : 0.35) - spotOpacity) * 0.06;
+    spotOpacity += ((pointer.inside ? 0.6 : 0.32) - spotOpacity) * 0.06;
     spot.style.opacity = spotOpacity.toFixed(3);
     spot.style.transform = 'translate3d(' +
       (pointer.x - SPOT_RADIUS) + 'px,' + (pointer.y - SPOT_RADIUS) + 'px,0)';
@@ -724,18 +710,32 @@ function animateCount(el, target, suffix, dur) {
       if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10;
 
       p.tw += p.ts;
-      var alpha = (0.18 + 0.5 * (0.5 + 0.5 * Math.sin(p.tw))) * (0.6 + p.boost * 0.9);
-      alpha = Math.min(1, alpha);
+      var alpha = (0.45 + 0.5 * (0.5 + 0.5 * Math.sin(p.tw))) * (0.7 + p.boost * 0.9);
+      alpha = Math.min(0.95, alpha);
 
       var glowR = p.r * (4 + p.boost * 3);
+      // Short motion trail behind each spark.
       ctx.beginPath();
-      ctx.fillStyle = 'rgba(' + p.c + ',' + (alpha * 0.18).toFixed(3) + ')';
+      ctx.strokeStyle = 'rgba(' + p.c + ',' + (alpha * 0.22).toFixed(3) + ')';
+      ctx.lineWidth = p.r * 0.8;
+      ctx.lineCap = 'round';
+      ctx.moveTo(p.x - p.vx * 4, p.y - p.vy * 4);
+      ctx.lineTo(p.x, p.y);
+      ctx.stroke();
+      // Outer glow halo.
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(' + p.c + ',' + (alpha * 0.3).toFixed(3) + ')';
       ctx.arc(p.x, p.y, glowR, 0, Math.PI * 2);
       ctx.fill();
+      // Bright core with shadowBlur glow.
+      ctx.save();
+      ctx.shadowColor = 'rgba(' + p.c + ',0.9)';
+      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.fillStyle = 'rgba(' + p.c + ',' + alpha.toFixed(3) + ')';
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
 
       if (d2 < glintR2 && d2 > 1) {
         var gd = Math.sqrt(d2);

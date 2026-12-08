@@ -27,7 +27,7 @@ const UI_DICT = {
     s2_instr: 'Memorize the 4 pairs for 3 seconds — then recall which icon matches each label.',
     s2_view: 'Memorize',
     s2_mask: 'Recall!',
-    s2_q: 'Which icon is "{x}"?',
+    s2_q: 'Tap the card that "{x}"',
     s3_title: 'Focus Switch',
     s3_instr: 'Match the TARGET. The rule flips between SHAPE and COLOR every few seconds.',
     s3_target: 'TARGET',
@@ -97,7 +97,7 @@ const UI_DICT = {
     s2_instr: 'Memoriza los 4 pares durante 3 segundos; luego recuerda qué icono corresponde a cada texto.',
     s2_view: 'Memoriza',
     s2_mask: '¡Recuerda!',
-    s2_q: '¿Qué icono es "{x}"?',
+    s2_q: 'Toca la carta que dice "{x}"',
     s3_title: 'Cambio de enfoque',
     s3_instr: 'Empareja el OBJETIVO. La regla alterna entre FORMA y COLOR cada pocos segundos.',
     s3_target: 'OBJETIVO',
@@ -164,7 +164,7 @@ const UI_DICT = {
     s2_instr: '用 3 秒记住 4 组配对——然后回忆每个图标对应的文字。',
     s2_view: '记忆',
     s2_mask: '回忆！',
-    s2_q: '哪个图标是「{x}」？',
+    s2_q: '点击写着"{x}"的卡片',
     s3_title: '专注切换',
     s3_instr: '匹配「目标」。规则每隔几秒在「形状」与「颜色」之间切换。',
     s3_target: '目标',
@@ -231,7 +231,7 @@ const UI_DICT = {
     s2_instr: 'Mémorisez les 4 paires pendant 3 secondes, puis rappelez l\'icône de chaque étiquette.',
     s2_view: 'Mémoriser',
     s2_mask: 'Rappelez !',
-    s2_q: 'Quelle icône est « {x} » ?',
+    s2_q: 'Touchez la carte « {x} »',
     s3_title: 'Bascule de concentration',
     s3_instr: 'Associez la CIBLE. La règle alterne entre FORME et COULEUR toutes les quelques secondes.',
     s3_target: 'CIBLE',
@@ -298,7 +298,7 @@ const UI_DICT = {
     s2_instr: 'Merke dir die 4 Paare für 3 Sekunden — dann ordne jedem Label das richtige Icon zu.',
     s2_view: 'Merken',
     s2_mask: 'Erinnern!',
-    s2_q: 'Welches Icon ist „{x}“?',
+    s2_q: 'Tippe die Karte mit „{x}“',
     s3_title: 'Fokus-Wechsel',
     s3_instr: 'Triff das ZIEL. Die Regel wechselt alle paar Sekunden zwischen FORM und FARBE.',
     s3_target: 'ZIEL',
@@ -365,7 +365,7 @@ const UI_DICT = {
     s2_instr: 'Memorize os 4 pares por 3 segundos — depois lembre qual ícone combina com cada rótulo.',
     s2_view: 'Memorizar',
     s2_mask: 'Lembre!',
-    s2_q: 'Qual ícone é "{x}"?',
+    s2_q: 'Toque no card que diz "{x}"',
     s3_title: 'Troca de foco',
     s3_instr: 'Combine o ALVO. A regra alterna entre FORMA e COR a cada poucos segundos.',
     s3_target: 'ALVO',
@@ -432,7 +432,7 @@ const UI_DICT = {
     s2_instr: 'Memorizza le 4 coppie per 3 secondi, poi ricorda quale icona corrisponde a ogni etichetta.',
     s2_view: 'Memorizza',
     s2_mask: 'Ricorda!',
-    s2_q: 'Quale icona è "{x}"?',
+    s2_q: 'Tocca la carta che dice "{x}"',
     s3_title: 'Cambio di focus',
     s3_instr: 'Abbina il BERSAGLIO. La regola alterna tra FORMA e COLORE ogni pochi secondi.',
     s3_target: 'BERSAGLIO',
@@ -499,7 +499,7 @@ const UI_DICT = {
     s2_instr: '4組のペアを3秒で記憶——各ラベルに合うアイコンを思い出そう。',
     s2_view: '記憶',
     s2_mask: '思い出して！',
-    s2_q: '「{x}」のアイコンは？',
+    s2_q: '「{x}」のカードをタップ',
     s3_title: '集中スイッチ',
     s3_instr: 'ターゲットに合わせて。ルールは数秒ごとに「形」か「色」に切り替わる。',
     s3_target: 'ターゲット',
@@ -566,7 +566,7 @@ const UI_DICT = {
     s2_instr: 'احفظ الأزواج الأربعة لمدة 3 ثوانٍ — ثم تذكّر أي أيقونة تقابل كل تسمية.',
     s2_view: 'احفظ',
     s2_mask: 'تذكّر!',
-    s2_q: 'أي أيقونة هي "{x}"؟',
+    s2_q: 'اضغط البطاقة التي تحمل "{x}"',
     s3_title: 'تبديل التركيز',
     s3_instr: 'طابق الهدف. تتبدل القاعدة بين الشكل واللون كل بضع ثوانٍ.',
     s3_target: 'الهدف',
@@ -633,7 +633,7 @@ const UI_DICT = {
     s2_instr: '3 सेकंड में 4 जोड़े याद करें — फिर हर लेबल से मेल खाता आइकन याद करें।',
     s2_view: 'याद करें',
     s2_mask: 'स्मरण करें!',
-    s2_q: 'कौन सा आइकन "{x}" है?',
+    s2_q: '"{x}" वाले कार्ड पर टैप करें',
     s3_title: 'फ़ोकस स्विच',
     s3_instr: 'लक्ष्य से मिलान करें। नियम हर कुछ सेकंड में आकार और रंग के बीच बदलता है।',
     s3_target: 'लक्ष्य',
@@ -692,6 +692,9 @@ function normalizeLang(v) {
 }
 function readStoredLang() {
   try {
+    // Stored preference only counts when the user explicitly picked a
+    // language (dropdown or ?lang= link); otherwise always auto-detect.
+    if (localStorage.getItem('scrollpulse_lang_manual') !== '1') return null;
     const v = localStorage.getItem(SP_STORAGE_KEY);
     const n = normalizeLang(v);
     if (UI_DICT[n]) return n;
@@ -701,6 +704,7 @@ function readStoredLang() {
 function persistLang(lang) {
   try {
     localStorage.setItem(SP_STORAGE_KEY, lang);
+    localStorage.setItem('scrollpulse_lang_manual', '1');
     // Ecosystem keys read by SmarTok game loaders.
     localStorage.setItem('smartok_lang', lang);
     localStorage.setItem('lang', lang);
@@ -709,7 +713,7 @@ function persistLang(lang) {
 function detectLang() {
   try {
     const q = normalizeLang(new URLSearchParams(window.location.search).get('lang'));
-    if (UI_DICT[q]) return q;
+    if (UI_DICT[q]) { persistLang(q); return q; }
   } catch (e) {}
   const stored = readStoredLang();
   if (stored) return stored;
