@@ -56,7 +56,22 @@ body::before {
 .topbar {
   display: flex; align-items: center; justify-content: space-between;
   padding: 6px 2px 14px;
+  position: relative;
 }
+/* Centered glass pill share button (absolutely centered so it never skews the row) */
+.share-page-btn {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(18, 18, 28, 0.72); color: var(--txt);
+  border: 1px solid rgba(0, 240, 255, 0.28); border-radius: 999px;
+  padding: 7px 14px; font: inherit; font-size: 0.78rem; font-weight: 700;
+  letter-spacing: 0.3px; cursor: pointer; white-space: nowrap;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.share-page-btn:hover { border-color: rgba(0, 240, 255, 0.6); box-shadow: 0 4px 22px rgba(0, 240, 255, 0.18); }
+.share-page-btn:active { transform: translate(-50%, -50%) scale(0.96); }
 .brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.5px; }
 .header-logo {
   width: 28px; height: 28px; max-width: 28px; max-height: 28px;
@@ -477,4 +492,35 @@ body::before {
   .s2-fact .f-emoji { font-size: 1.5rem; }
   .s3-opt { padding: 14px 8px; }
   .r-grid { margin-bottom: 12px; }
+}
+
+/* ─── Friend-challenge banner + result pill ─── */
+.challenge-banner {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin: 0 auto 14px; padding: 12px 18px; max-width: 420px;
+  background: rgba(0, 240, 255, 0.07);
+  border: 1px solid rgba(0, 240, 255, 0.32); border-radius: 16px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0, 240, 255, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  font-size: 0.9rem; font-weight: 600; line-height: 1.35; text-align: center;
+}
+.challenge-banner .challenge-badge { font-size: 1.25rem; flex-shrink: 0; }
+.challenge-result {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: fit-content; max-width: 100%; margin: 0 auto 16px; padding: 10px 20px;
+  border-radius: 999px; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.2px;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+}
+.challenge-result.won {
+  background: rgba(0, 240, 255, 0.12); color: var(--cyan);
+  border: 1px solid rgba(0, 240, 255, 0.5);
+  box-shadow: 0 0 22px rgba(0, 240, 255, 0.18);
+}
+.challenge-result.lost {
+  background: rgba(255, 46, 99, 0.10); color: #ff7d9d;
+  border: 1px solid rgba(255, 46, 99, 0.45);
+}
+.challenge-result.tie {
+  background: rgba(255, 209, 102, 0.10); color: var(--gold);
+  border: 1px solid rgba(255, 209, 102, 0.45);
 }

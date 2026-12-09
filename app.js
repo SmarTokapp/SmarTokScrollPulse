@@ -505,6 +505,7 @@ function showResults() {
   $('#btn-play').classList.toggle('cta-btn-play-android', isAndroid);
 
   window.__lastResult = { autopilot, focusSpan, arch };
+  renderChallengeResult(autopilot);
 }
 
 // ═══ Share + result card ═════════════════════════════════════════════
@@ -734,6 +735,78 @@ function initResultCard() {
     const blob = await scoreCardBlob(r);
     if (blob) downloadBlob(blob, 'ScrollPulse-Score-' + r.autopilot + '.png');
   });
+}
+
+// ═══ Share-this-page (top bar) ═══════════════════════════════════════
+async function pageLogoFile() {
+  try {
+    const res = await fetch('og-image.png', { cache: 'force-cache' });
+    if (!res.ok) throw new Error('logo fetch failed');
+    const blob = await res.blob();
+    return new File([blob], 'ScrollPulse.png', { type: 'image/png' });
+  } catch (e) {
+    return null;
+  }
+}
+
+function initSharePage() {
+  $('#btn-share-page').addEventListener('click', async () => {
+    const title = t('share_page_title');
+    const desc = t('share_page_desc');
+    // Native share with the branded logo attached; the link lives inside
+    // the text here because the files-share payload has no url field.
+    const logoFile = await pageLogoFile();
+    if (logoFile && navigator.canShare && navigator.canShare({ files: [logoFile] })) {
+      try {
+        await navigator.share({ files: [logoFile], title, text: desc + ' ' + SHARE_URL });
+        return;
+      } catch (e) { /* cancelled or unsupported — try text-only share */ }
+    }
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text: desc, url: SHARE_URL });
+        return;
+      } catch (e) { /* fall through to clipboard */ }
+    }
+    try {
+      await navigator.clipboard.writeText(SHARE_URL);
+      flashButton($('#btn-share-page'), t('share_page_copied'));
+    } catch (e) {
+      flashButton($('#btn-share-page'), SHARE_URL);
+    }
+  });
+}
+
+// ═══ Friend-challenge arrival (?challenge=<score>&arch=<1-4>) ═══════
+function initChallengeBanner() {
+  try {
+    const q = new URLSearchParams(window.location.search);
+    const score = parseInt(q.get('challenge'), 10);
+    const arch = parseInt(q.get('arch'), 10);
+    // Strict validation: score must be an integer 0-100, arch an integer 1-4.
+    if (!Number.isInteger(score) || score < 0 || score > 100) return;
+    if (!Number.isInteger(arch) || arch < 1 || arch > 4) return;
+    window.__scrollPulseChallenge = { score, arch };
+    const banner = $('#challenge-banner');
+    if (!banner) return;
+    $('#challenge-banner-text').textContent = t('challenge_banner', {
+      score, arch: t('arch_' + arch),
+    });
+    banner.hidden = false;
+  } catch (e) { /* malformed params — ignore */ }
+}
+
+// Head-to-head pill on the result screen. Lower autopilot % = better focus.
+function renderChallengeResult(mine) {
+  const el = $('#challenge-result');
+  const ch = window.__scrollPulseChallenge;
+  if (!el) return;
+  if (!ch) { el.hidden = true; return; }
+  const outcome = mine < ch.score ? 'won' : mine > ch.score ? 'lost' : 'tie';
+  const icon = outcome === 'won' ? '🏆 ' : outcome === 'lost' ? '😤 ' : '🤝 ';
+  el.className = 'challenge-result ' + outcome;
+  el.textContent = icon + t('challenge_' + outcome, { mine, friend: ch.score });
+  el.hidden = false;
 }
 
 // ═══ Helpers ═════════════════════════════════════════════════════════
@@ -1068,6 +1141,8 @@ function init() {
   });
   initShare();
   initResultCard();
+  initSharePage();
+  initChallengeBanner();
 
   // Language switcher
   const sel = $('#lang-select');
