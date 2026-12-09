@@ -72,7 +72,10 @@ body::before {
 }
 .share-page-btn:hover { border-color: rgba(0, 240, 255, 0.6); box-shadow: 0 4px 22px rgba(0, 240, 255, 0.18); }
 .share-page-btn:active { transform: translate(-50%, -50%) scale(0.96); }
-.brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.5px; }
+/* Dual labels: full "Share ScrollPulse" on desktop, compact "Share" on
+   narrow mobile headers so the centered pill never collides with the brand. */
+.sp-lbl-short { display: none; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: 0.5px; flex-shrink: 0; min-width: 0; }
 .header-logo {
   width: 28px; height: 28px; max-width: 28px; max-height: 28px;
   border-radius: 7px; flex-shrink: 0; object-fit: cover;
@@ -84,7 +87,7 @@ body::before {
   animation: brandpulse 1.6s ease-in-out infinite;
 }
 @keyframes brandpulse { 50% { transform: scale(1.35); opacity: 0.75; } }
-.brand-name { font-size: 1.05rem; }
+.brand-name { font-size: 1.05rem; white-space: nowrap; }
 .lang-pill {
   display: inline-flex; align-items: center; gap: 6px;
   background: var(--card); color: var(--txt);
@@ -103,6 +106,20 @@ body::before {
   background-repeat: no-repeat;
 }
 .lang-pill select:focus { outline: none; }
+
+/* ─── Mobile header (<480px): compact share pill + tighter spacing so the
+   logo, "ScrollPulse" title, Share button and language selector fit one row ─── */
+@media (max-width: 480px) {
+  .topbar { padding: 4px 0 10px; gap: 6px; }
+  .sp-lbl-full { display: none; }
+  .sp-lbl-short { display: inline; }
+  .share-page-btn { padding: 6px 10px; font-size: 0.72rem; gap: 4px; }
+  .brand { gap: 6px; }
+  .brand-name { font-size: 0.92rem; }
+  .header-logo { width: 24px; height: 24px; max-width: 24px; max-height: 24px; }
+  .lang-pill { padding: 5px 8px; gap: 4px; }
+  .lang-pill select { font-size: 0.72rem; max-width: 84px; }
+}
 
 /* ─── Screens ─── */
 #app-main { flex: 1; display: flex; flex-direction: column; }

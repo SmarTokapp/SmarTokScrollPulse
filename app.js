@@ -724,9 +724,11 @@ function initShare() {
 }
 
 function flashButton(btn, msg) {
-  const orig = btn.textContent;
+  // innerHTML (not textContent) so buttons with child <span> labels — e.g.
+  // the dual full/compact share labels — are restored intact after the flash.
+  const orig = btn.innerHTML;
   btn.textContent = msg;
-  setTimeout(() => { btn.textContent = orig; }, 2200);
+  setTimeout(() => { btn.innerHTML = orig; }, 2200);
 }
 
 function initResultCard() {
