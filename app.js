@@ -508,28 +508,217 @@ function showResults() {
 }
 
 // ═══ Share + result card ═════════════════════════════════════════════
-function shareText() {
-  const r = window.__lastResult || { autopilot: 0, focusSpan: 0, arch: 1 };
-  return 'ScrollPulse — ' + t('arch_' + r.arch) + ' (' + r.autopilot + '%). ' +
-    t('r_focus') + ': ' + r.focusSpan + 's. ' + SHARE_URL;
+// One canvas renderer feeds BOTH the PNG download and the native share
+// sheet, so every shared card is pixel-identical to the downloaded one.
+const CARD_W = 1080, CARD_H = 1350; // 4:5 vertical social card
+const ARCH_TINT = { 1: '#fb7185', 2: '#f59e0b', 3: '#38bdf8', 4: '#00f5d4' };
+
+function roundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function cardWrap(ctx, text, maxW, maxLines) {
+  const words = String(text).split(/\s+/);
+  const lines = [];
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = w; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, maxLines || 3);
+}
+
+function drawScoreCard(result) {
+  const r = result || window.__lastResult || { autopilot: 0, focusSpan: 0, arch: 1 };
+  const tint = ARCH_TINT[r.arch] || ARCH_TINT[2];
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_W * 2; canvas.height = CARD_H * 2; // retina-ready 2x raster
+  const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
+
+  // background: deep-space gradient + aurora glows
+  const bg = ctx.createLinearGradient(0, 0, 0, CARD_H);
+  bg.addColorStop(0, '#0a0e18'); bg.addColorStop(0.55, '#09090d'); bg.addColorStop(1, '#101322');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.save();
+  ctx.globalAlpha = 0.20;
+  const g1 = ctx.createRadialGradient(960, -40, 20, 960, -40, 560);
+  g1.addColorStop(0, '#00f0ff'); g1.addColorStop(1, 'transparent');
+  ctx.fillStyle = g1; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  const g2 = ctx.createRadialGradient(-60, CARD_H + 40, 20, -60, CARD_H + 40, 560);
+  g2.addColorStop(0, '#ff2e63'); g2.addColorStop(1, 'transparent');
+  ctx.fillStyle = g2; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.globalAlpha = 0.10;
+  const g3 = ctx.createRadialGradient(540, 700, 30, 540, 700, 420);
+  g3.addColorStop(0, tint); g3.addColorStop(1, 'transparent');
+  ctx.fillStyle = g3; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.restore();
+
+  // ── header: pulse logo mark + wordmark ──
+  ctx.save();
+  ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 18;
+  ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(104, 96, 30, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = '#00f0ff'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(80, 96); ctx.lineTo(94, 96);
+  ctx.lineTo(99, 82); ctx.lineTo(106, 110); ctx.lineTo(111, 96); ctx.lineTo(128, 96);
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 46px system-ui, sans-serif';
+  ctx.fillText('Scroll', 152, 104);
+  const w1 = ctx.measureText('Scroll').width;
+  ctx.fillStyle = '#00f0ff';
+  ctx.fillText('Pulse', 152 + w1, 104);
+
+  // subtitle pill
+  const tag = t('tagline').toUpperCase();
+  ctx.font = '700 21px system-ui, sans-serif';
+  const tagW = ctx.measureText(tag).width;
+  const pillX = 540 - tagW / 2 - 34, pillY = 132, pillW = tagW + 68, pillH = 46;
+  ctx.fillStyle = 'rgba(255,255,255,0.06)';
+  roundedRect(ctx, pillX, pillY, pillW, pillH, 23); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,240,255,0.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#9fd8e8'; ctx.textAlign = 'center';
+  ctx.fillText(tag, 540, pillY + 30);
+  ctx.textAlign = 'left';
+
+  // ── hero gauge: glowing arc + score % ──
+  const gx = 540, gy = 610, R = 215, LW = 30;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = LW;
+  ctx.beginPath(); ctx.arc(gx, gy, R, 0, Math.PI * 2); ctx.stroke();
+  const frac = clamp(r.autopilot, 0, 100) / 100;
+  if (frac > 0.001) {
+    ctx.save();
+    ctx.shadowColor = tint; ctx.shadowBlur = 34;
+    ctx.strokeStyle = tint; ctx.lineWidth = LW;
+    ctx.beginPath(); ctx.arc(gx, gy, R, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  const disc = ctx.createRadialGradient(gx, gy, 10, gx, gy, 150);
+  disc.addColorStop(0, 'rgba(255,255,255,0.07)'); disc.addColorStop(1, 'transparent');
+  ctx.fillStyle = disc; ctx.beginPath(); ctx.arc(gx, gy, 150, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 128px system-ui, sans-serif';
+  ctx.fillText(r.autopilot + '%', gx, gy + 18);
+  ctx.fillStyle = '#8fa3b8'; ctx.font = '800 27px system-ui, sans-serif';
+  ctx.fillText(t('r_score').toUpperCase(), gx, gy + 66);
+  ctx.textAlign = 'left';
+
+  // ── archetype badge ──
+  const archName = t('arch_' + r.arch);
+  ctx.font = '800 36px system-ui, sans-serif';
+  const aW = ctx.measureText(archName).width;
+  const bW = aW + 96, bX = 540 - bW / 2, bY = 858, bH = 62;
+  ctx.fillStyle = 'rgba(255,255,255,0.07)';
+  roundedRect(ctx, bX, bY, bW, bH, 31); ctx.fill();
+  ctx.strokeStyle = tint; ctx.globalAlpha = 0.55; ctx.lineWidth = 2;
+  roundedRect(ctx, bX, bY, bW, bH, 31); ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = tint;
+  ctx.beginPath(); ctx.arc(bX + 38, bY + bH / 2, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(archName, bX + bW / 2 + 12, bY + 44);
+  ctx.textAlign = 'left';
+
+  // ── glass stat pills: focus span + impulse control ──
+  const control = clamp(Math.round(100 - r.autopilot), 5, 99);
+  const pills = [
+    { label: t('r_focus'), value: r.focusSpan + 's' },
+    { label: t('card_impulse'), value: control + '/100' },
+  ];
+  const pw = 452, gap = 32, py = 952, ph = 118;
+  pills.forEach((p, i) => {
+    const px = 540 - (pw * 2 + gap) / 2 + i * (pw + gap);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    roundedRect(ctx, px, py, pw, ph, 22); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#8fa3b8'; ctx.font = '700 21px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.label.toUpperCase(), px + pw / 2, py + 40);
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 44px system-ui, sans-serif';
+    ctx.fillText(p.value, px + pw / 2, py + 92);
+    ctx.textAlign = 'left';
+  });
+
+  // punchy 1-line diagnosis (wrapped to max 2 lines)
+  ctx.fillStyle = '#c8d4e0'; ctx.font = '500 25px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const diag = cardWrap(ctx, t('archd_' + r.arch), 920, 2);
+  diag.forEach((ln, i) => ctx.fillText(ln, 540, 1136 + i * 34));
+  ctx.textAlign = 'left';
+
+  // ── challenge footer bar ──
+  const ctaY = 1212, ctaH = 76;
+  const ctaG = ctx.createLinearGradient(72, 0, CARD_W - 72, 0);
+  ctaG.addColorStop(0, 'rgba(0,240,255,0.20)'); ctaG.addColorStop(1, 'rgba(255,46,99,0.20)');
+  ctx.fillStyle = ctaG;
+  roundedRect(ctx, 72, ctaY, CARD_W - 144, ctaH, 38); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,240,255,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(t('share_cta'), 540, ctaY + 47);
+  ctx.textAlign = 'left';
+
+  // ── url badge ──
+  ctx.font = '800 26px system-ui, sans-serif';
+  const uW = ctx.measureText('pulse.smartok.app').width;
+  const uX = 540 - uW / 2 - 30, uY = 1308, uH = 34;
+  ctx.fillStyle = 'rgba(0,240,255,0.10)';
+  roundedRect(ctx, uX, uY, uW + 60, uH, 17); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,240,255,0.4)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = '#00f0ff'; ctx.textAlign = 'center';
+  ctx.fillText('pulse.smartok.app', 540, uY + 24);
+  ctx.textAlign = 'left';
+
+  return canvas;
+}
+
+function scoreCardBlob(result) {
+  return new Promise((resolve) => {
+    drawScoreCard(result).toBlob((b) => resolve(b), 'image/png');
+  });
+}
+
+function challengeLink(r) {
+  return SHARE_URL + '/?challenge=' + r.autopilot + '&arch=' + r.arch;
+}
+
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
 function initShare() {
   $('#btn-share').addEventListener('click', async () => {
-    const text = shareText();
-    if (navigator.share) {
+    const r = window.__lastResult || { autopilot: 0, focusSpan: 0, arch: 1 };
+    const link = challengeLink(r);
+    const text = t('share_msg', { score: r.autopilot, arch: t('arch_' + r.arch), link });
+    const blob = await scoreCardBlob(r);
+    if (!blob) { flashButton($('#btn-share'), SHARE_URL); return; }
+    const file = new File([blob], 'ScrollPulse-Score.png', { type: 'image/png' });
+    // Native share sheet attaches the real score card image + challenge text.
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
       try {
-        await navigator.share({ title: 'ScrollPulse', text, url: SHARE_URL });
+        await navigator.share({ files: [file], title: 'ScrollPulse Focus Audit', text });
         return;
-      } catch (e) { /* user cancelled or unsupported — fall through */ }
+      } catch (e) { /* user cancelled or share failed — fall through */ }
     }
-    try {
-      await navigator.clipboard.writeText(text + ' ' + SHARE_URL);
-      flashButton($('#btn-share'), t('r_share_copied'));
-    } catch (e) {
-      // clipboard blocked — show the URL in a prompt-free way
-      flashButton($('#btn-share'), SHARE_URL);
-    }
+    // Desktop / unsupported fallback: copy the challenge link + download the card.
+    try { await navigator.clipboard.writeText(link); } catch (e) { /* clipboard blocked */ }
+    downloadBlob(blob, 'ScrollPulse-Score-' + r.autopilot + '.png');
+    flashButton($('#btn-share'), 'Score card downloaded & challenge link copied!');
   });
 }
 
@@ -540,67 +729,10 @@ function flashButton(btn, msg) {
 }
 
 function initResultCard() {
-  $('#btn-card').addEventListener('click', () => {
+  $('#btn-card').addEventListener('click', async () => {
     const r = window.__lastResult || { autopilot: 0, focusSpan: 0, arch: 1 };
-    const canvas = document.createElement('canvas');
-    canvas.width = 720; canvas.height = 405;
-    const ctx = canvas.getContext('2d');
-
-    // background
-    const grad = ctx.createLinearGradient(0, 0, 720, 405);
-    grad.addColorStop(0, '#09090d');
-    grad.addColorStop(1, '#12121c');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 720, 405);
-
-    // accent glows
-    ctx.save();
-    ctx.globalAlpha = 0.16;
-    const g1 = ctx.createRadialGradient(620, -20, 10, 620, -20, 260);
-    g1.addColorStop(0, '#00f0ff'); g1.addColorStop(1, 'transparent');
-    ctx.fillStyle = g1; ctx.fillRect(0, 0, 720, 405);
-    const g2 = ctx.createRadialGradient(-30, 430, 10, -30, 430, 260);
-    g2.addColorStop(0, '#ff2e63'); g2.addColorStop(1, 'transparent');
-    ctx.fillStyle = g2; ctx.fillRect(0, 0, 720, 405);
-    ctx.restore();
-
-    // wordmark
-    ctx.fillStyle = '#00f0ff';
-    ctx.font = '800 30px system-ui, sans-serif';
-    ctx.fillText('◉ ScrollPulse', 48, 66);
-    ctx.fillStyle = '#9a9ab0';
-    ctx.font = '600 15px system-ui, sans-serif';
-    ctx.fillText('60-Second Doomscrolling & Focus Audit', 50, 92);
-
-    // score
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 96px system-ui, sans-serif';
-    ctx.fillText(r.autopilot + '%', 48, 220);
-    ctx.fillStyle = '#9a9ab0';
-    ctx.font = '700 17px system-ui, sans-serif';
-    ctx.fillText(t('r_score'), 52, 252);
-
-    // archetype
-    ctx.fillStyle = '#ffd166';
-    ctx.font = '900 30px system-ui, sans-serif';
-    ctx.fillText(t('arch_' + r.arch), 48, 312);
-    ctx.fillStyle = '#9a9ab0';
-    ctx.font = '600 16px system-ui, sans-serif';
-    ctx.fillText(t('r_focus') + ': ' + r.focusSpan + 's', 48, 342);
-
-    // footer URL
-    ctx.fillStyle = '#00f0ff';
-    ctx.font = '800 20px system-ui, sans-serif';
-    ctx.fillText('pulse.smartok.app', 48, 378);
-
-    canvas.toBlob((blob) => {
-      if (!blob) return;
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'scrollpulse-result.png';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    }, 'image/png');
+    const blob = await scoreCardBlob(r);
+    if (blob) downloadBlob(blob, 'ScrollPulse-Score-' + r.autopilot + '.png');
   });
 }
 
